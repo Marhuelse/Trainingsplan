@@ -1,3 +1,5 @@
+<img src="logo.svg" width="96" alt="Logo: T aus einer Langhantel">
+
 # Mein Trainingsplan
 
 Trainingsplan für Studio und Zuhause als App fürs Handy: gezeichnete Übungen, Timer, Gewichte, Wochenziel und eine tägliche Erinnerung.

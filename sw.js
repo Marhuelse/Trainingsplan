@@ -1,5 +1,5 @@
-const V = 'trainingsplan-1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'badge.png'];
+const V = 'trainingsplan-2';
+const FILES = ['./', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png', 'logo-maskable.png', 'badge.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -60,7 +60,7 @@ function nachricht(s, d = new Date()) {
 }
 const zeigen = async () => {
   const n = nachricht(await lesen());
-  return self.registration.showNotification(n.titel, { body: n.text, icon: 'icon-192.png', badge: 'badge.png', tag: 'training', silent: !!n.leise, lang: 'de' });
+  return self.registration.showNotification(n.titel, { body: n.text, icon: 'logo-192.png', badge: 'badge.png', tag: 'training', silent: !!n.leise, lang: 'de' });
 };
 self.addEventListener('push', e => e.waitUntil(zeigen()));
 self.addEventListener('message', e => { if (e.data === 'test') e.waitUntil(zeigen()); });

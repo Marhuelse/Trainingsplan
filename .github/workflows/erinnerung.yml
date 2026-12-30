@@ -1,0 +1,32 @@
+name: Tägliche Erinnerung
+
+on:
+  schedule:
+    - cron: '15 14 * * *' # 16:15 Uhr in der Sommerzeit
+    - cron: '15 15 * * *' # 16:15 Uhr in der Winterzeit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  erinnern:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Handy wecken
+        env:
+          PUSH: ${{ secrets.PUSH }}
+          CRON: ${{ github.event.schedule }}
+        run: node .github/erinnerung.mjs
+      # GitHub schaltet Zeitpläne nach 60 Tagen ohne Änderung ab, deshalb einmal im Monat ein Lebenszeichen.
+      - name: Zeitplan aktiv halten
+        if: github.event.schedule == '15 14 * * *'
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            date -u +%F > .github/aktiv.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/aktiv.txt
+            git diff --cached --quiet || (git commit -m "Zeitplan aktiv halten" && git push)
+          fi

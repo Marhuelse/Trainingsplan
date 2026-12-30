@@ -9,6 +9,8 @@ if (CRON) {
   const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
   const versatz = (h - new Date().getUTCHours() + 24) % 24;
   if (+CRON.split(' ')[1] !== 16 - versatz) { console.log('Andere Jahreszeit, nichts zu tun.'); process.exit(0); }
+  // Startet GitHub viel zu spät, lieber gar nicht als mitten in der Nacht.
+  if (h < 15 || h > 21) { console.log(`Zu spät gestartet (${h} Uhr), heute keine Erinnerung.`); process.exit(0); }
 }
 
 let c;

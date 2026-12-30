@@ -1,8 +1,8 @@
-const V = 'trainingsplan-2';
+const V = 'trainingsplan-3';
 const FILES = ['./', 'manifest.webmanifest', 'logo-192.png', 'logo-512.png', 'logo-maskable.png', 'badge.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim()));
@@ -16,6 +16,10 @@ self.addEventListener('fetch', e => {
       if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put('./', c)); }
       return r;
     }).catch(() => caches.match('./')));
+    return;
+  }
+  if (e.request.url.endsWith('.webmanifest')) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match(e.request)));
     return;
   }
   e.respondWith(caches.match(e.request).then(m => m || fetch(e.request).then(r => {

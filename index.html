@@ -440,10 +440,13 @@ const kgf=(e,id)=>!e.g?'':WB[e.id]?`<div class="wb"><label for="${id}">Dein Gewi
 function setkg(i,v){const id=i.dataset.kg;if(v>0)S.kg[id]=v;else delete S.kg[id];const t=$(i.id+'T');if(t)t.innerHTML=kgt(id,S.kg[id]);save()}
 function info(id){const e=X[id];delete live.infoS;show('infoS',id);$('iTit').textContent=e.n;$('iBody').innerHTML=`<p>Trainiert: ${e.m}</p>${pair(e)}<h2>So geht’s</h2>${text(e,week(new Date()))}${kgf(e,'kgI')}`;if(!$('info').open)$('info').showModal();$('info').scrollTop=0}
 /* ---------- Training ---------- */
-let Q=[],qi=0,ph='work',end=0,left=0,run=false,ac=null,lastS=-1,wl=null,t0=0,fin=false,qDay='',qS='';
+let Q=[],qi=0,ph='work',end=0,left=0,run=false,ac=null,lastS=-1,wl=null,wb=false,t0=0,fin=false,qDay='',qS='';
+/* Bildschirm bleibt an, solange die App sichtbar ist. Das Handy hebt die Sperre beim App-Wechsel auf, darum neu anfordern. */
+const wach=async()=>{if(wl||wb||document.hidden||!navigator.wakeLock)return;wb=true;try{const x=await navigator.wakeLock.request('screen');if(!x.released){wl=x;x.addEventListener('release',()=>{if(wl===x)wl=null;wach()})}}catch{}wb=false};
+document.addEventListener('visibilitychange',wach);document.addEventListener('pointerdown',wach);
 const beep=(hz,ms)=>{try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;g.gain.value=.18;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000)}catch{}};
 const mm=s=>s>=60?Math.floor(s/60)+':'+p2(s%60):''+s;
-function begin(st){try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume()}catch{}try{navigator.wakeLock?.request('screen').then(x=>wl=x,()=>{})}catch{}
+function begin(st){try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume()}catch{}wach();
   qDay=st?.day||sel;qS=st?.s||plan(sel);Q=steps(qS,week(at(qDay)),qDay);qi=Math.min(st?.i||0,Q.length-1);t0=st?.t0||Date.now();fin=false;$('play').showModal();enter('work')}
 function enter(p){ph=p;lastS=-1;const q=Q[qi];if(p==='rest'){left=q.rest;run=true;end=Date.now()+left*1000}else{left=q.sec||0;run=false}paint();$('play').scrollTop=0}
 function next(){if(fin)return;const q=Q[qi];if(ph==='work'&&qi===Q.length-1)return done();if(ph==='work'&&q.rest)return enter('rest');qi++;enter('work')}
@@ -458,7 +461,7 @@ function tick(){
   if(run){left=Math.max(0,Math.ceil((end-Date.now())/1000));if(left!==lastS){if(left>0&&left<=3)beep(520,90);if(q.k==='i'&&!rest){const el=(q.sec-left)%60;$('yHint').textContent=el<40?`Zügig, noch ${40-el} s`:`Locker, noch ${60-el} s`;if(el===0||el===40)beep(el?440:780,200)}lastS=left}if(left===0){beep(880,280);try{navigator.vibrate?.(200)}catch{}run=false;return next()}}
   $('yBig').textContent=!rest&&q.k==='r'?q.big:mm(left);$('yGo').textContent=rest?'Pause beenden':q.k==='r'?'Satz geschafft':run?'Anhalten':left<q.sec?'Weiter':'Timer starten'}
 setInterval(tick,200);
-function stop(){run=false;$('play').close();try{wl?.release()}catch{}wl=null;draw()}
+function stop(){run=false;$('play').close();draw()}
 /* ---------- Bedienung ---------- */
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.st){const i=$(d.for),id=i.dataset.kg,c=parseFloat(i.value)||0,v=d.st>0?mehr(id,c):wenig(id,c);if(v||d.st<0){i.value=v||'';setkg(i,v||0)}}else if(d.t)go(d.t);else if(d.ex)info(d.ex);else if(d.pk){const x=d.pk==='S'?(S.done[sel]&&typ(S.done[sel])==='S'?S.done[sel]:studio(sel)):d.pk;S.pick={k:sel,s:x};if(S.done[sel]){if(x==='R')delete S.done[sel];else S.done[sel]=x}save()}else if(d.sw){S.off[d.sw]=(S.off[d.sw]||0)+1;save()}else if(d.gl){S.goal[d.gl]=Math.min(5,Math.max(0,S.goal[d.gl]+ +d.d));save()}else if(d.ca){S.ca=d.ca;save()}else if(d.del){delete S.log[d.del];save();$('vMsg').textContent='Eintrag gelöscht.'}else if(d.day){sel=d.day;tab==='plan'?go('training'):draw()}});
@@ -492,7 +495,7 @@ if(PWA&&'serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').c
   $('remK').onclick=async()=>m(await kopie($('remC').value,$('remC'))?'Code kopiert. Weiter mit Schritt 2.':'Bitte den markierten Code von Hand kopieren.')}
 const grp=(t,a)=>`<section><h2>${t}</h2><div class="grid">${a.map(x=>`<button data-ex="${x}">${still(x)}<span>${X[x].n}</span></button>`).join('')}</div></section>`;
 $('lib').innerHTML=grp('Home A: Rumpf',['bug','heel','plank','splank','bird','sup','pallof','tap'])+grp('Home B: Ganzkörper',['squat','bsq','wall','stepup','push','kpush','fpress','spress','row','bor','arow','blat','lunge','bdl','sumo','bridge','sbridge','apart','fpull','bpress','bcurl','hcurl','tri'])+grp('Home C: Ausdauer kurz',['knee','butt','sqr','gm','box','sjack','climb','step'])+grp('Home D: Beweglichkeit',['cat','child','hipf','ham','chesto'])+grp('Unterarme',['grip','griph','roll'])+grp('Studio: dein Rundgang',['legp','lext','lflex','abdu','addu','chest','bpull','pull','rfly','bext','abfl','abto'])+grp('Studio: Extra, wenn du Lust hast',['incl','lat','crow','rdl'])+grp('Ausdauer im Studio',CA)+grp('Aufwärmen',['march','arms']);
-function boot(h){if(h.sel&&DAY.test(h.sel))sel=h.sel;go(['training','uebungen','plan','werte'].includes(h.tab)?h.tab:'training');if(h.run)try{begin(h.run)}catch{}requestAnimationFrame(frame);for(const k in h.f||{})if($(k))$(k).value=h.f[k];link()}
+function boot(h){if(h.sel&&DAY.test(h.sel))sel=h.sel;go(['training','uebungen','plan','werte'].includes(h.tab)?h.tab:'training');if(h.run)try{begin(h.run)}catch{}requestAnimationFrame(frame);wach();for(const k in h.f||{})if($(k))$(k).value=h.f[k];link()}
 window.claude?.hot?.snapshot(()=>({tab,sel,f:Object.fromEntries(['vD','vS','vW','vB'].map(k=>[k,$(k).value])),run:$('play').open&&!fin?{day:qDay,s:qS,i:qi,t0}:null}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
